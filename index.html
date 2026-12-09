@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="합동실사">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>합동실사 체크리스트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 현장에서 장갑 끼고도 쓰는 공구처럼 단단하고 빠르게
+IDEA: 종이 점검표 + 하자에 붙이는 꼬리표(티켓)
+PICTURE: 작동하는 점검표 자체, 상단 진행률 띠
+COLOUR/TYPE: 코발트 띠, 흰 바탕, 심각도 빨강·주황·회색 / Space Grotesk 숫자 + Noto Sans KR
+LAYOUT: 한 칼럼, 상단 고정 띠, 항목 카드, 하단에서 올라오는 티켓 시트 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d12,#e8ebf5);--mut:light-dark(#5b6170,#9aa1b5);--line:light-dark(#dfe3ee,#262d45);--zone:light-dark(#eef2ff,#121831);--co:#1240e0;--coi:light-dark(#1240e0,#7d9bff);--hi:#d92d20;--md:#d97100;--lo:#6b7280;--okc:#0f7b4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coi);outline-offset:2px}
+.btn{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--coi);background:none;color:var(--coi);font-weight:700;white-space:nowrap}
+.btn.pri{background:var(--co);border-color:var(--co);color:#fff}.btn.dan{border-color:var(--hi);color:var(--hi)}
+.why{margin:4px 0 0;font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--co);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,14px) 0}
+.top>div,.top h1{max-width:760px;margin-inline:auto}
+.top h1{font-size:20px;line-height:1.2;margin-block:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.top input,.top select{height:44px;border-radius:10px;border:0;padding:0 12px;background:#fff;color:#0b0d12;font-size:16px}
+.top input{flex:1 1 200px}
+.prog{height:6px;background:rgba(255,255,255,.28);border-radius:3px;margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:6px}
+.tabs{display:flex;margin-top:6px}.tabs button{flex:1;height:46px;border:0;background:none;color:rgba(255,255,255,.72);font-weight:700;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:#fff;border-color:#fff}
+</style>
+<header class="top">
+  <h1>합동실사 체크리스트</h1>
+  <div class="row"><input id="site" list="sites" placeholder="현장명 입력 (예: 가평 ○○빌라)" aria-label="현장명" autocomplete="off"><datalist id="sites"></datalist>
+    <select id="who" aria-label="점검자"><option>이호준</option><option>하예찬</option><option>박민준</option><option>박찬희</option></select></div>
+  <div class="prog"><i id="pbar"></i></div>
+  <div class="meta"><span id="ptxt" class="num">0 / 0 점검</span><span id="sync">불러오는 중…</span></div>
+  <div class="tabs" role="tablist"><button id="tb-c" role="tab" aria-selected="true">점검</button><button id="tb-t" role="tab" aria-selected="false">티켓 <span id="tcount" class="num">0</span></button></div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:14px max(4vw,14px) 100px}
+.empty{padding:26px 18px;border:2px dashed var(--line);border-radius:14px;color:var(--mut);text-align:center}
+.flow{background:var(--zone);border-radius:12px;padding:10px 14px;font-size:14px}
+.sec{margin:24px 0 6px;display:flex;align-items:baseline;gap:10px}
+.sec h2{font-size:18px;margin:0}.sec .num{color:var(--coi);font-size:18px}.sec small{color:var(--mut);margin-left:auto}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.item.s-bad{border-color:var(--hi);border-width:2px}.item.s-chk{border-color:var(--md)}.item.s-na{opacity:.6}
+.item h3{margin:0;font-size:16px;display:flex;gap:8px}.item h3 .num{color:var(--mut);font-size:13px;padding-top:2px;flex:none}
+.how{margin:6px 0 0;font-size:15px}
+.eq{display:inline-block;font-size:12px;background:var(--zone);border-radius:6px;padding:2px 8px;margin:6px 6px 0 0}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.seg button{height:44px;border:1px solid var(--line);border-radius:10px;background:none;font-size:14px;padding:0 2px}
+.seg .on{color:#fff}.seg .on[data-s=ok]{background:var(--okc);border-color:var(--okc)}.seg .on[data-s=chk]{background:var(--md);border-color:var(--md)}.seg .on[data-s=bad]{background:var(--hi);border-color:var(--hi)}.seg .on[data-s=na]{background:var(--lo);border-color:var(--lo)}
+.foot{display:flex;gap:8px;margin-top:8px}.foot input{flex:1;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.tk{font-size:13px;margin-top:6px;color:var(--mut)}.tk b{color:var(--hi)}
+</style>
+<main id="v-c"></main>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sum div{background:var(--zone);border-radius:12px;padding:10px 12px;font-size:13px}.sum b{font-size:26px;display:block;line-height:1.1}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;font-size:14px}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tc{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sev{font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:2px 8px;background:var(--lo)}
+.sev[data-v="상"]{background:var(--hi)}.sev[data-v="중"]{background:var(--md)}.sev[data-v=h]{background:var(--co)}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:10px}
+.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in;background:var(--zone)}
+.tw{position:relative}.tw .x{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:18px;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:20px;line-height:1}
+.note{font-size:12px;color:var(--mut);margin-top:24px}
+</style>
+<main id="v-t" hidden></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,8,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sh{background:var(--bg);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) 0}
+@media(min-width:700px){.ov{align-items:center}.sh{border-radius:18px}}
+.sh h2{margin:0;font-size:20px}
+.f{display:block;margin-top:14px;font-size:14px;font-weight:700}
+.sh input[type=text],.sh textarea,.sh select{display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:16px;font-weight:400}
+.sh textarea{min-height:90px;resize:vertical}
+.sevp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.sevp button{height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:700}
+.sevp .on{color:#fff}.sevp .on[data-v="상"]{background:var(--hi);border-color:var(--hi)}.sevp .on[data-v="중"]{background:var(--md);border-color:var(--md)}.sevp .on[data-v="하"]{background:var(--lo);border-color:var(--lo)}
+.ck{display:flex;gap:10px;align-items:center;margin-top:14px;min-height:44px;font-size:15px}.ck input{width:22px;height:22px}
+.pick{display:flex;align-items:center;justify-content:center;height:56px;border:2px dashed var(--coi);border-radius:12px;color:var(--coi);font-weight:700;margin-top:6px;cursor:pointer}
+.acts{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--bg);padding:14px 0 18px;margin-top:10px}
+#lb img{max-width:96vw;max-height:90vh;margin:auto;border-radius:8px}#lb{align-items:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:14px;max-width:90vw}
+</style>
+<div class="ov" id="ov" hidden><form class="sh" id="tf" novalidate>
+  <h2 id="tfh">티켓 발행</h2>
+  <label class="f">점검 항목<select id="f-item"></select></label>
+  <label class="f">위치<input type="text" id="f-loc" placeholder="예: 2층 욕실 아래 거실 천장"></label>
+  <div class="f">심각도</div>
+  <div class="sevp" id="f-sev"><button type="button" data-v="상">상</button><button type="button" data-v="중">중</button><button type="button" data-v="하">하</button></div>
+  <label class="f">내용<textarea id="f-body" placeholder="본 것, 측정값 (예: 습도 38%, 천장 얼룩 30cm)"></textarea></label>
+  <label class="f">리모델링 반영 공사<input type="text" id="f-rem" placeholder="예: 욕실 배관 교체 + 방수 재시공"></label>
+  <label class="ck"><input type="checkbox" id="f-hold"> 계약 판단에 영향 (보류 검토)</label>
+  <div class="f">사진</div>
+  <label class="pick">＋ 사진 찍기 / 앨범에서 선택<input type="file" id="f-ph" accept="image/*" multiple hidden></label>
+  <div class="ph" id="f-thumbs"></div>
+  <div class="acts"><button type="button" class="btn" id="f-cancel">취소</button><button type="submit" class="btn pri" id="f-save">발행</button></div>
+</form></div>
+<div class="ov" id="cf" hidden><div class="sh"><h2 id="cfq"></h2><div class="acts"><button type="button" class="btn" id="cfn">취소</button><button type="button" class="btn pri" id="cfy" style="background:var(--hi);border-color:var(--hi)">삭제</button></div></div></div>
+<div class="ov" id="cp" hidden><div class="sh"><h2>아래 내용을 복사하세요</h2><p class="why">전체 선택 후 복사해서 시트 A1 칸에 붙여넣으면 됩니다.</p><textarea id="cpt" readonly style="min-height:200px;font-size:13px"></textarea><div class="acts"><button type="button" class="btn pri" id="cpx">닫기</button></div></div></div>
+<div class="ov" id="lb" hidden><img alt="확대한 사진"></div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="imp" accept="application/json,.json" hidden>
+
+<script>
+{
+const CAT={'0':'초기 세팅',A:'물 (관정)',B:'토목·건물',C:'누수',D:'전기·승압',E:'오수',G:'가스·연료',H:'해충'};
+const SEC=[
+ {k:'1',t:'도착 직후 (0~10분)',items:[
+  ['0-3','소유주 인터뷰','관정 위치·물 끊긴 적 있는지(갈수기 포함), 오수받이 유무·위치, 정화조 위치, 겨울철 진입로 제설 여부(지자체 제설·경사로 결빙)','점검팀이 집중해서 볼 위치를 먼저 잡습니다','질문지'],
+  ['0-1','보일러 최대 가동','도착하자마자 보일러를 최대로 틉니다','열화상은 40분 이상 돌린 뒤에 의미가 있습니다',''],
+  ['0-2','수전 잠금 + 계량기 사진','수전을 전부 잠그고 계량기(관정이면 압력계) 숫자 사진','50분 뒤 누수 판정의 기준이 됩니다','카메라']]},
+ {k:'2',t:'외부 점검 (10~30분)',items:[
+  ['C-4','지붕·방수층','방수층 크랙, 기와 파손','지붕 방수 재시공 범위','드론, 사다리'],
+  ['B-1','토지·토목 육안','토지 내 경사, 토목 노출부, 옹벽, 담장','배수·옹벽 보강 공사 여부','']]},
+ {k:'3',t:'실내 · 물 안 쓰는 점검 (계량기 대기 중)',items:[
+  ['D-1','배전반·인입','3상 여부, 인입 전류, 점검구 배선','승압 공사 필요 여부',''],
+  ['G-1','연료·연통','LPG/도시가스/기름 구분, 누설, 유류탱크 부식, 연통 이음부','연료 설비·연통 교체 여부','가스 누설 탐지기'],
+  ['H-1','흰개미 (목재 건물)','기둥 하부, 문틀, 마루 밑, 데크를 손전등으로 보고 드라이버로 눌러보기','겉은 멀쩡해도 속이 비어 있을 수 있습니다. 방제만 할지 교체할지 견적에 반영','손전등, 드라이버'],
+  ['C-6','동파 이력','외부 수전, 보일러실, 노출 배관 (보온재 탈락, 녹·백화)','한 번 얼었던 배관은 약해져 있습니다. 리모델링 때 같이 교체','손전등'],
+  ['C-2','욕실 아래층 천장·지하·보일러실 바닥','물 자국, 백화, 곰팡이 냄새','물이 새면 여기서 먼저 보입니다','손전등, 습도측정기'],
+  ['B-2','건물 크랙','내력벽 크랙 위치·폭, 주변 습기','구조 검토가 필요한지 판단합니다','습도측정기'],
+  ['A-4','펌프·압력탱크','펌프 명판(마력·연식) 사진, 압력계 바늘이 오르내리는 주기','너무 자주 켜지면 수량 부족이나 탱크 고장입니다','카메라']]},
+ {k:'4',t:'계량기 판정 (30분)',items:[
+  ['C-1','계량기 누수 판정','0-2 사진과 비교해 30분 뒤 숫자 변동 확인 (관정이면 펌프가 혼자 도는지)','숨은 배관 누수를 잡아냅니다','']]},
+ {k:'5',t:'유량 측정 + 열화상 (30~60분)',items:[
+  ['A-2','순간 유량','펌프 가까운 수전에서 10L 양동이 채우는 시간 → 10L ÷ 초 × 60 = L/분','물 세기를 숫자로 남깁니다 (샤워 1곳 ≈ 10L/분)','10L 양동이, 스톱워치'],
+  ['A-3','지속 유량','외부 수전을 30분 이상 틀고 10분마다 재측정, 공기·탁도 확인 (계량기 판정 후 시작, 측정 중 다른 곳 물 사용 금지)','계속 쓰면 마르는 관정을 걸러냅니다','10L 양동이, 스톱워치'],
+  ['C-3','난방 배관·보일러','보일러 40분 가동 후 열화상, 보일러 연식 확인','난방 배관·보일러 교체 여부','열화상 카메라'],
+  ['C-5','샤시·유리창','결로, 누수 흔적','창호 교체 범위','열화상 카메라'],
+  ['D-2','배선 발열','천장 배선, 배전반 열화상','배선 교체 범위','열화상 카메라']]},
+ {k:'6',t:'배관 점검 (60~90분)',items:[
+  ['E-2','오수 배관','역구배, 구조 결함, 뿌리 침입 + 배관 도면 그리기','오수 배관 재시공 여부','배관 내시경'],
+  ['B-3','우수 배관','배수구 막힘, 수목 뿌리 배관 침입','배관 교체 범위','배관 내시경'],
+  ['E-5','악취','배수 트랩 봉수 유무, 냄새 위치 추적','트랩·배관 이탈 보수','']]},
+ {k:'7',t:'마무리 (90~120분)',items:[
+  ['A-5','수질 육안','물 색, 냄새, 탁도','필터·정수 설비가 필요한지 판단합니다',''],
+  ['D-3','누전','차단기별 절연저항 측정 (차단기를 내리니 마지막 순서)','누전 회로를 파악합니다','메가테스터']]}
+];
+const ALL=[];SEC.forEach(s=>s.items.forEach(i=>ALL.push({id:i[0],t:i[1],how:i[2],why:i[3],eq:i[4],sec:s.k,sn:CAT[i[0][0]]||'',ph:s.t})));
+const byId=Object.fromEntries(ALL.map(i=>[i.id,i]));
+const ST={ok:'정상',chk:'확인필요',bad:'하자',na:'해당없음'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const hash=s=>{let h=5381;for(const c of s)h=((h*33)^c.codePointAt(0))>>>0;return 's'+h.toString(36)};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt=ms=>{const d=new Date(ms||0),p=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const src=p=>{const u=(p&&(p.url||p.data))||'';return /^(blob:|https:\/\/|data:image\/)/.test(u)?u:''};
+
+/* 기기 저장소: IndexedDB (사진 포함 대용량), 실패 시 localStorage */
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((r,j)=>{const q=indexedDB.open('jd',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}));
+  const tx=async(m,f)=>{const d=await open();return new Promise((r,j)=>{const t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>j(t.error||new Error('저장 공간 부족'))})};
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+const store={async get(k,d){try{const v=await idb.get(k);return v===undefined?d:v}catch(e){return ls.get(k,d)}},async set(k,v){try{await idb.set(k,v)}catch(e){ls.set(k,v);if(!localStorage.getItem(k))throw e}}};
+
+let siteName=ls.get('jd:site',''),site=siteName?hash(siteName):'',checks={},tickets=[],tab='c',filt='all',editing=null,pend=[],keep=[],sev='중',dirty=false,ttimer=0,loadTok=0;
+$('who').value=ls.get('jd:who','이호준');$('site').value=siteName;
+const who=()=>$('who').value;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(ttimer);ttimer=setTimeout(()=>t.hidden=true,2800)}
+function setSync(m){$('sync').textContent=m}
+function fail(e){toast('저장 실패: '+((e&&e.message)||'저장 공간을 확인하세요'))}
+const lk=s=>'jd:data:'+(s||site);
+function sites(){return ls.get('jd:sites',[])}
+function addSite(n){const a=sites().filter(x=>x!==n);a.unshift(n);ls.set('jd:sites',a.slice(0,50));paintSites()}
+function paintSites(){$('sites').innerHTML=sites().map(n=>`<option value="${esc(n)}"></option>`).join('')}
+async function loadLocal(){const tok=++loadTok,d=site?await store.get(lk(),{}):{};if(tok!==loadTok)return;checks=d.checks||{};tickets=d.tickets||[];render()}
+async function saveLocal(){if(!site)return;try{await store.set(lk(),{checks,tickets,name:siteName})}catch(e){fail(e)}}
+
+async function putCheck(id,v){checks[id]=v;render();await saveLocal()}
+async function putTicket(t){const i=tickets.findIndex(x=>x.id===t.id);if(i<0)tickets.push(t);else tickets[i]=t;render();await saveLocal()}
+async function delTicket(id){tickets=tickets.filter(x=>x.id!==id);render();await saveLocal()}
+
+function setSite(){const n=$('site').value.trim();if(n===siteName)return;siteName=n;site=n?hash(n):'';ls.set('jd:site',n);if(n)addSite(n);checks={};tickets=[];render();loadLocal()}
+
+function card(i){const c=checks[i.id]||{},n=tickets.filter(t=>t.item===i.id).length;
+  return `<div class="item s-${esc(c.status||'')}" data-id="${i.id}"><h3><span class="num">${i.id}</span>${esc(i.t)}</h3><p class="how">${esc(i.how)}</p><p class="why">왜: ${esc(i.why)}</p>${i.eq?i.eq.split(',').map(e=>`<span class="eq">${esc(e.trim())}</span>`).join(''):''}
+  <div class="seg">${Object.entries(ST).map(([k,l])=>`<button type="button" data-s="${k}" class="${c.status===k?'on':''}" aria-pressed="${c.status===k}">${l}</button>`).join('')}</div>
+  <div class="foot"><input data-note placeholder="메모 (측정값 등)" value="${esc(c.note)}" aria-label="${i.id} 메모"><button type="button" class="btn${c.status==='bad'?' pri':''}" data-tk>티켓</button></div>
+  ${(n||c.by)?`<div class="tk">${n?`<b>티켓 ${n}건</b>`:''}${n&&c.by?' · ':''}${c.by?esc(c.by)+' '+fmt(c.at):''}</div>`:''}</div>`}
+
+function renderC(){const v=$('v-c');if(!site){v.innerHTML='<div class="empty">위에 현장명을 입력하면 점검을 시작합니다.<br>현장마다 점검표가 따로 저장됩니다.</div>';return}
+  v.innerHTML='<div class="flow">위에서부터 순서대로 진행하세요. 계량기 판정(30분) 전에는 물을 쓰지 않고, 지속 유량(A-3)을 재는 동안에는 다른 곳에서 물을 쓰지 않습니다. 메가테스터(D-3)는 차단기를 내리니 맨 마지막입니다.</div>'+SEC.map(s=>{const done=s.items.filter(i=>checks[i[0]]&&checks[i[0]].status).length;
+  return `<div class="sec"><span class="num">${s.k}</span><h2>${esc(s.t)}</h2><small class="num">${done}/${s.items.length}</small></div>`+s.items.map(i=>card(byId[i[0]])).join('')}).join('')}
+
+function tcard(t){const ph=(t.photos||[]).map(p=>{const s=src(p);return s?`<img src="${esc(s)}" alt="티켓 ${esc(t.no)} 사진" loading="lazy" data-zoom>`:''}).join('');
+  return `<article class="tc"><div class="hd"><span class="num">#${esc(t.no)}</span><span class="sev" data-v="${esc(t.sev)}">${esc(t.sev)}</span>${t.hold?'<span class="sev" data-v="h">계약 영향</span>':''}<strong>${esc(t.item)} ${esc(t.itemTitle)}</strong></div>
+  ${t.loc?`<p class="how"><b>위치</b> ${esc(t.loc)}</p>`:''}${t.body?`<p class="how">${esc(t.body)}</p>`:''}${t.rem?`<p class="why">리모델링 반영: ${esc(t.rem)}</p>`:''}
+  ${ph?`<div class="ph">${ph}</div>`:''}
+  <div class="hd" style="margin-top:10px"><span class="why" style="margin:0">${esc(t.by)} · ${fmt(t.at)}</span><span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="btn" data-ed="${esc(t.id)}">수정</button><button type="button" class="btn dan" data-del="${esc(t.id)}">삭제</button></span></div></article>`}
+
+function renderT(){const v=$('v-t');if(!site){v.innerHTML='<div class="empty">현장명을 먼저 입력하세요.</div>';return}
+  const c=s=>tickets.filter(t=>t.sev===s).length,hold=tickets.filter(t=>t.hold).length;
+  const list=tickets.filter(t=>filt==='all'||(filt==='hold'?t.hold:t.sev===filt)).sort((a,b)=>(b.no||0)-(a.no||0));
+  v.innerHTML=`<div class="sum"><div><b class="num" style="color:var(--hi)">${c('상')}</b>상</div><div><b class="num" style="color:var(--md)">${c('중')}</b>중</div><div><b class="num">${c('하')}</b>하</div><div><b class="num" style="color:var(--coi)">${hold}</b>계약 영향</div></div>
+  <div class="tbar">${[['all','전체'],['상','상'],['중','중'],['하','하'],['hold','계약 영향']].map(([k,l])=>`<button type="button" class="chip${filt===k?' on':''}" data-f="${k}">${l}</button>`).join('')}</div>
+  <div class="tbar" style="margin-top:8px"><button type="button" class="btn pri" data-new>＋ 새 티켓</button><button type="button" class="btn" data-copy="t">티켓 시트용 복사</button><button type="button" class="btn" data-copy="c">점검표 복사</button></div>
+  ${list.length?list.map(tcard).join(''):'<div class="empty" style="margin-top:14px">아직 티켓이 없습니다. 점검 탭에서 항목의 ‘티켓’을 누르세요.</div>'}
+  <div class="tbar" style="margin-top:24px"><button type="button" class="btn" data-exp>현장 파일 내보내기</button><button type="button" class="btn" data-imp>현장 파일 합치기</button></div>
+  <p class="note">점검 결과·티켓·사진은 이 기기에 저장되며 인터넷 없이도 쓸 수 있습니다. 팀원과 나눠 점검했다면 각자 ‘현장 파일 내보내기’로 받은 파일을 한 사람이 ‘합치기’로 모으세요(사진 포함). 복사한 내용은 구글 시트 A1 칸에 붙여넣으면 칸이 나뉘어 들어갑니다.</p>`}
+
+function renderHead(){const done=ALL.filter(i=>checks[i.id]&&checks[i.id].status).length,bad=ALL.filter(i=>checks[i.id]&&checks[i.id].status==='bad').length;
+  $('pbar').style.width=(done/ALL.length*100)+'%';$('ptxt').textContent=`${done} / ${ALL.length} 점검 · 하자 ${bad}`;$('tcount').textContent=tickets.length}
+function render(){renderHead();const a=document.activeElement;if(a&&a.matches&&a.matches('#v-c input')){dirty=true;renderT();return}dirty=false;renderC();renderT()}
+
+function showTab(k){tab=k;$('v-c').hidden=k!=='c';$('v-t').hidden=k!=='t';$('tb-c').setAttribute('aria-selected',k==='c');$('tb-t').setAttribute('aria-selected',k==='t');window.scrollTo(0,0)}
+$('tb-c').onclick=()=>showTab('c');$('tb-t').onclick=()=>showTab('t');
+$('site').addEventListener('change',setSite);$('site').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('site').blur();setSite()}});
+$('who').addEventListener('change',()=>ls.set('jd:who',who()));
+
+$('v-c').addEventListener('click',e=>{const it=e.target.closest('.item');if(!it)return;const id=it.dataset.id,c=checks[id]||{};
+  const s=e.target.closest('[data-s]');if(s){const st=c.status===s.dataset.s?'':s.dataset.s;putCheck(id,{status:st,note:c.note||'',by:who(),at:Date.now()});return}
+  if(e.target.closest('[data-tk]'))openForm(null,id)});
+$('v-c').addEventListener('change',e=>{if(!e.target.matches('[data-note]'))return;const id=e.target.closest('.item').dataset.id,c=checks[id]||{};putCheck(id,{status:c.status||'',note:e.target.value.trim(),by:who(),at:Date.now()})});
+$('v-c').addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
+
+$('v-t').addEventListener('click',async e=>{const b=e.target.closest('button,img');if(!b)return;
+  if(b.dataset.f){filt=b.dataset.f;renderT();return}
+  if(b.hasAttribute('data-new')){openForm(null,'');return}
+  if(b.dataset.ed){openForm(tickets.find(t=>t.id===b.dataset.ed),'');return}
+  if(b.dataset.del){const t=tickets.find(x=>x.id===b.dataset.del);if(t&&await ask(`티켓 #${t.no}을 삭제할까요?`))delTicket(t.id);return}
+  if(b.dataset.copy){copy(b.dataset.copy==='t'?tsvT():tsvC());return}
+  if(b.hasAttribute('data-exp')){exportSite();return}
+  if(b.hasAttribute('data-imp')){$('imp').click();return}
+  if(b.hasAttribute('data-zoom')){$('lb').querySelector('img').src=b.src;$('lb').hidden=false}});
+
+const clean=x=>String(x??'').replace(/[\t\r\n]+/g,' ');
+function tsvT(){const H=['티켓번호','현장','분류','항목','위치','심각도','내용','리모델링 반영','계약 영향','점검자','시각','사진'];
+  const rows=[...tickets].sort((a,b)=>(a.no||0)-(b.no||0)).map(t=>[t.no,siteName,(byId[t.item]||{}).sn||'',t.item+' '+t.itemTitle,t.loc,t.sev,t.body,t.rem,t.hold?'보류 검토':'',t.by,fmt(t.at),(t.photos||[]).length?(t.photos.length+'장 (앱에서 확인)'):'']);
+  return [H,...rows].map(r=>r.map(clean).join('\t')).join('\n')}
+function tsvC(){const H=['현장','순서','분류','항목','점검 내용','상태','메모','티켓 수','점검자'];
+  const rows=ALL.map(i=>{const c=checks[i.id]||{};return[siteName,i.ph,i.sn,i.id+' '+i.t,i.how,ST[c.status]||'',c.note,tickets.filter(t=>t.item===i.id).length||'',c.by]});
+  return [H,...rows].map(r=>r.map(clean).join('\t')).join('\n')}
+function copy(txt){const fb=()=>{$('cpt').value=txt;$('cp').hidden=false;$('cpt').select()};
+  try{navigator.clipboard.writeText(txt).then(()=>toast('복사됨 — 시트 A1 칸에 붙여넣으세요'),fb)}catch(e){fb()}}
+$('cpx').onclick=()=>$('cp').hidden=true;
+$('lb').onclick=()=>$('lb').hidden=true;
+
+/* 현장 파일: 팀원 간 결과 합치기 + 백업 */
+async function exportSite(){const d={app:'합동실사',v:1,siteName,checks,tickets,at:Date.now()};
+  const name=`합동실사_${siteName.replace(/[\\/:*?"<>|\s]+/g,'_')}_${who()}_${new Date().toISOString().slice(0,10)}.json`;
+  const file=new File([JSON.stringify(d)],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('파일을 저장했습니다')}
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(err){toast('현장 파일을 읽지 못했습니다');return}
+  if(!d||d.app!=='합동실사'){toast('합동실사 현장 파일이 아닙니다');return}
+  if(d.siteName!==siteName&&!(await ask(`다른 현장(${d.siteName}) 파일입니다. 지금 현장(${siteName})에 합칠까요?`,'합치기')))return;
+  let nc=0,nt=0;
+  for(const[k,v]of Object.entries(d.checks||{})){const c=checks[k];if(v&&(!c||(v.at||0)>(c.at||0))){checks[k]=v;nc++}}
+  let max=Math.max(0,...tickets.map(t=>t.no||0));
+  for(const t of d.tickets||[]){if(!t||!t.id)continue;const i=tickets.findIndex(x=>x.id===t.id);
+    if(i>=0){if((t.up||t.at||0)>(tickets[i].up||tickets[i].at||0)){tickets[i]={...t,no:tickets[i].no,site};nt++}}
+    else{const clash=tickets.some(x=>x.no===t.no);tickets.push({...t,site,siteName,no:clash?++max:t.no});max=Math.max(max,t.no||0);nt++}}
+  render();await saveLocal();toast(`합침: 점검 ${nc}건, 티켓 ${nt}건`)};
+
+function ask(q,yes){return new Promise(r=>{$('cfq').textContent=q;$('cfy').textContent=yes||'삭제';$('cf').hidden=false;$('cfy').onclick=()=>{$('cf').hidden=true;r(true)};$('cfn').onclick=()=>{$('cf').hidden=true;r(false)}})}
+
+function sevPaint(){[...$('f-sev').children].forEach(b=>{b.classList.toggle('on',b.dataset.v===sev);b.setAttribute('aria-pressed',b.dataset.v===sev)})}
+function thumbs(){$('f-thumbs').innerHTML=keep.map((p,i)=>`<div class="tw"><img src="${esc(src(p))}" alt=""><button type="button" class="x" data-k="${i}" aria-label="사진 빼기">×</button></div>`).join('')+pend.map((p,i)=>`<div class="tw"><img src="${esc(p.url)}" alt=""><button type="button" class="x" data-p="${i}" aria-label="사진 빼기">×</button></div>`).join('')}
+function openForm(t,itemId){if(!site){toast('현장명을 먼저 입력하세요');$('site').focus();return}
+  editing=t||null;pend=[];keep=t?[...(t.photos||[])]:[];sev=t?t.sev:'중';
+  $('f-item').innerHTML=SEC.map(s=>`<optgroup label="${esc(s.k+'. '+s.t)}">${s.items.map(i=>`<option value="${i[0]}">${i[0]} ${esc(i[1])}</option>`).join('')}</optgroup>`).join('');
+  $('f-item').value=t?t.item:(itemId||'C-2');$('f-loc').value=t?t.loc||'':'';$('f-body').value=t?t.body||'':'';$('f-rem').value=t?t.rem||'':'';$('f-hold').checked=!!(t&&t.hold);
+  $('tfh').textContent=t?`티켓 #${t.no} 수정`:'티켓 발행';$('f-save').textContent=t?'저장':'발행';$('f-save').disabled=false;
+  sevPaint();thumbs();$('ov').hidden=false;document.body.style.overflow='hidden';$('ov').querySelector('.sh').scrollTop=0}
+function closeForm(){pend.forEach(p=>URL.revokeObjectURL(p.url));pend=[];$('ov').hidden=true;document.body.style.overflow=''}
+$('f-cancel').onclick=closeForm;
+$('f-sev').onclick=e=>{const b=e.target.closest('[data-v]');if(b){sev=b.dataset.v;sevPaint()}};
+$('f-ph').onchange=e=>{for(const f of e.target.files)if(/^image\//.test(f.type)||!f.type)pend.push({file:f,url:URL.createObjectURL(f)});e.target.value='';thumbs()};
+$('f-thumbs').onclick=e=>{const b=e.target.closest('.x');if(!b)return;if(b.dataset.k!=null)keep.splice(+b.dataset.k,1);else{const p=pend.splice(+b.dataset.p,1)[0];if(p)URL.revokeObjectURL(p.url)}thumbs()};
+
+async function shrink(file,max,q){const url=URL.createObjectURL(file);try{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
+  const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',q))}finally{URL.revokeObjectURL(url)}}
+const toData=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
+
+$('tf').addEventListener('submit',async e=>{e.preventDefault();const btn=$('f-save');if(btn.disabled)return;btn.disabled=true;
+  try{const photos=[...keep];let n=0;
+    for(const p of pend){n++;btn.textContent=`사진 저장 ${n}/${pend.length}`;
+      try{photos.push({data:await toData(await shrink(p.file,1400,.75))})}catch(err){toast('사진 한 장을 읽지 못했습니다')}}
+    const item=$('f-item').value,info=byId[item]||{};
+    const no=editing?editing.no:Math.max(0,...tickets.map(t=>t.no||0))+1;
+    const t={id:editing?editing.id:rid(),site,siteName,no,item,itemTitle:info.t||'',loc:$('f-loc').value.trim(),sev,body:$('f-body').value.trim(),rem:$('f-rem').value.trim(),hold:$('f-hold').checked,photos,by:editing?editing.by:who(),at:editing?editing.at:Date.now(),up:Date.now()};
+    closeForm();await putTicket(t);
+    const c=checks[item]||{};if(!editing&&c.status!=='bad')putCheck(item,{status:'bad',note:c.note||'',by:who(),at:Date.now()});
+    toast(editing?`티켓 #${no} 저장됨`:`티켓 #${no} 발행됨`)}
+  catch(err){fail(err)}finally{btn.disabled=false}});
+
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('lb').hidden)$('lb').hidden=true;else if(!$('cp').hidden)$('cp').hidden=true;else if(!$('cf').hidden)$('cfn').click();else if(!$('ov').hidden)closeForm()});
+
+paintSites();render();loadLocal();
+setSync(navigator.onLine?'이 기기에 저장 중':'오프라인 · 이 기기에 저장 중');
+addEventListener('online',()=>setSync('이 기기에 저장 중'));addEventListener('offline',()=>setSync('오프라인 · 이 기기에 저장 중'));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
